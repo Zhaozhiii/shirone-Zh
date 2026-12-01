@@ -37,9 +37,7 @@ let {
 } = $props();
 
 const publishedAt = $derived(new Date(moment.published));
-const timeText = $derived(
-	moment.displayDate ?? formatDateToYYYYMMDDHHmm(publishedAt),
-);
+const timeText = $derived(formatDateToYYYYMMDDHHmm(publishedAt));
 </script>
 
 <article class="moment-card {className}" id="moment-{moment.id}" use:reveal={{ delay }}>
@@ -73,7 +71,7 @@ const timeText = $derived(
 			{/if}
 		</div>
 
-		{#if timeText}<time class="moment-card__time" datetime={moment.published}>{timeText}</time>{/if}
+		<time class="moment-card__time" datetime={moment.published}>{timeText}</time>
 	</header>
 
 	{#if moment.html.trim()}

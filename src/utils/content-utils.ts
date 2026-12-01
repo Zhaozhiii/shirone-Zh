@@ -9,13 +9,6 @@ import {
 import { siteMarkdownProcessor } from "@utils/markdown-processor";
 import { initPostIdMap } from "@utils/permalink-utils";
 import { getCategoryUrl, getPostUrl } from "@utils/url-utils";
-import {
-	categoryAncestors,
-	categoryName,
-	categoryRank,
-	tagName,
-	tagRank,
-} from "@utils/vault-content";
 
 /** Shared draft policy for every post consumer, including taxonomy counts. */
 function getVisiblePosts(): Promise<CollectionEntry<"posts">[]> {
@@ -77,7 +70,6 @@ export async function getSortedPostsList(): Promise<PostForList[]> {
 
 export type Tag = {
 	name: string;
-	key?: string;
 	count: number;
 };
 
@@ -91,26 +83,15 @@ export async function getTagList(): Promise<Tag[]> {
 		});
 	});
 
-	// sort tags
-	const keys = [...countMap.keys()].sort((a, b) => {
-		return (
-			tagRank(a) - tagRank(b) || a.toLowerCase().localeCompare(b.toLowerCase())
-		);
-	});
-
-	return keys.map((key) => ({
-		name: tagName(key),
-		key,
-		count: countMap.get(key) ?? 0,
-	}));
+	return [...countMap]
+		.sort(([a], [b]) => a.toLowerCase().localeCompare(b.toLowerCase()))
+		.map(([name, count]) => ({ name, count }));
 }
 
 export type Category = {
-	key?: string;
 	name: string;
 	count: number;
 	url: string;
-	depth?: number;
 };
 
 export async function getCategoryList(): Promise<Category[]> {
@@ -130,37 +111,11 @@ export async function getCategoryList(): Promise<Category[]> {
 				: String(post.data.category).trim();
 
 		increment(categoryName);
-		for (const parent of categoryAncestors(categoryName)) increment(parent);
 	});
 
-	const paths = new Map(
-		[...count.keys()].map((key) => [
-			key,
-			[...categoryAncestors(key).reverse(), key],
-		]),
-	);
-	const lst = [...count.keys()].sort((a, b) => {
-		const ap = paths.get(a) ?? [a];
-		const bp = paths.get(b) ?? [b];
-		for (let i = 0; i < Math.min(ap.length, bp.length); i++) {
-			const difference = categoryRank(ap[i]) - categoryRank(bp[i]);
-			if (difference) return difference;
-			if (ap[i] !== bp[i]) return ap[i].localeCompare(bp[i]);
-		}
-		return ap.length - bp.length;
-	});
-
-	const ret: Category[] = [];
-	for (const c of lst) {
-		ret.push({
-			key: c,
-			name: categoryName(c),
-			depth: (paths.get(c)?.length ?? 1) - 1,
-			count: count.get(c) ?? 0,
-			url: getCategoryUrl(c),
-		});
-	}
-	return ret;
+	return [...count]
+		.sort(([a], [b]) => a.toLowerCase().localeCompare(b.toLowerCase()))
+		.map(([name, count]) => ({ name, count, url: getCategoryUrl(name) }));
 }
 
 // // Moments (动态)：构建期渲染为序列化条目，供页面以 props 传给 Svelte 岛
@@ -176,7 +131,6 @@ export type MomentItem = {
 	id: string;
 	/** ISO 字符串（Date 无法跨岛序列化） */
 	published: string;
-	displayDate?: string;
 	/** 正文 HTML（站点统一 markdown 插件链渲染） */
 	html: string;
 	pinned: boolean;
@@ -244,7 +198,6 @@ export async function getSortedMoments(): Promise<MomentItem[]> {
 			return {
 				id: entry.id,
 				published: new Date(entry.data.published).toISOString(),
-				displayDate: entry.data.displayDate,
 				html: code,
 				pinned: entry.data.pinned,
 				location: entry.data.location,
@@ -261,7 +214,6 @@ export type RecentMomentItem = {
 	id: string;
 	/** ISO 字符串（Date 无法跨岛序列化） */
 	published: string;
-	displayDate?: string;
 	/** 纯文本摘要（HTML 剥离 + 实体解码 + 空白折叠） */
 	excerpt: string;
 	pinned: boolean;
@@ -304,7 +256,6 @@ export async function getRecentMomentItems(
 			return {
 				id: entry.id,
 				published: new Date(entry.data.published).toISOString(),
-				displayDate: entry.data.displayDate,
 				excerpt: htmlToExcerpt(code),
 				pinned: entry.data.pinned,
 				hasImage: entry.data.images.length > 0,

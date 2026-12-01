@@ -39,14 +39,9 @@ function normaliseBase(value: string): string {
  * against the git-clone workflow works unchanged in package mode.
  */
 const postSchemaObject = z.object({
-	order: z.number().optional(),
-	series: z.string().optional(),
-	seriesOrder: z.number().optional(),
-	categoryAncestors: z.array(z.string()).optional(),
 	alias: z.string().optional(),
 	permalink: z.string().optional(),
 	title: z.string(),
-	displayDate: z.string().optional(),
 	published: z.date(),
 	publishedAt: z.date().optional(),
 	updated: z.date().optional(),
@@ -79,8 +74,6 @@ const postSchema: typeof postSchemaObject = postSchemaObject;
 
 /** Schema for the short-form "moments" timeline. */
 const momentSchemaObject = z.object({
-	order: z.number().optional(),
-	displayDate: z.string().optional(),
 	published: z.date(),
 	pinned: z.boolean().optional().default(false),
 	location: z.string().optional().default(""),

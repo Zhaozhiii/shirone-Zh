@@ -37,7 +37,7 @@ async function validatedCode(code) {
 	let response = await fetch(url, {
 		headers: { Authorization: `Bearer ${process.env.CONTENT_READ_TOKEN}`, Accept: "application/vnd.github+json" },
 	});
-	// The Vault token is scoped to its own repository. Source checks are public.
+	// The content repository token is scoped to its own repository. Source checks are public.
 	if ([403,404].includes(response.status)) response = await fetch(url,{headers:{Accept:"application/vnd.github+json"}});
 	if (!response.ok) throw new Error("Unable to verify source checks");
 	return (await response.json()).workflow_runs.some(run => run.head_sha === code && run.conclusion === "success" && run.event !== "pull_request");

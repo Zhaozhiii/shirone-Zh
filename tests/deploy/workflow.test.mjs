@@ -21,7 +21,7 @@ test("public theme CI uses only fixtures; private publication pins both versions
 	assert.equal(publicWorkflow.jobs.deploy, undefined);
 	assert.equal(
 		publicWorkflow.jobs.build.env.CONTENT_DIR,
-		"artifacts/vault-fixture",
+		"tests/fixtures/content",
 	);
 	const notification = publicWorkflow.jobs.build.steps.find(
 		(s) => s.name === "Notify private content publication",
@@ -29,7 +29,7 @@ test("public theme CI uses only fixtures; private publication pins both versions
 	assert.match(notification.if, /pull_request/);
 	assert.match(notification.if, /refs\/heads\/main/);
 	const workflow = parse(
-		readFileSync(join(root, ".github/workflows/publish-vault.yml"), "utf8"),
+		readFileSync(join(root, ".github/workflows/publish-content.yml"), "utf8"),
 	);
 	assert.ok(workflow.on.workflow_call);
 	assert.match(workflow.jobs.publish.if, /Zhaozhiii\/Obsidian-Vault/);
@@ -38,9 +38,17 @@ test("public theme CI uses only fixtures; private publication pins both versions
 		"https://github.com/Zhaozhiii/Obsidian-Vault.git",
 	);
 	const content = workflow.jobs.publish.steps.find(
-		(s) => s.name === "Checkout exact Vault revision",
+		(s) => s.name === "Checkout exact content revision",
 	);
 	assert.match(content.with.ref, /github\.sha/);
+	assert.equal(content.with.path, "content");
+	const materialize = workflow.jobs.publish.steps.find(
+		(s) => s.name === "Materialize standard content",
+	);
+	assert.equal(
+		materialize.run,
+		"node scripts/deploy/run-private.mjs materialize",
+	);
 	const theme = workflow.jobs.publish.steps.find(
 		(s) => s.name === "Checkout exact source revision",
 	);

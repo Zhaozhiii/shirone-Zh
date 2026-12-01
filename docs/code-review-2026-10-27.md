@@ -48,18 +48,17 @@
 
 ## 新增回归测试复现
 
-链接和分页测试使用独立合成 Vault，避免写入用户笔记：
+当前链接和分页回归使用 Shirone 标准目录格式的合成文件。
 
 ```powershell
-node tools/vault/fixture.mjs .tmp/link-vault
-node tests/fixtures/moment-links-vault.mjs .tmp/link-vault
-$env:CONTENT_DIR = (Join-Path $PWD '.tmp/link-vault')
+node tests/fixtures/moment-links.mjs .tmp/link-content
+$env:CONTENT_DIR = (Join-Path $PWD '.tmp/link-content')
 node scripts/content/sync.mjs
-$env:VAULT_LINK_ACCEPTANCE = '1'
+$env:CONTENT_LINK_ACCEPTANCE = '1'
 $env:PLAYWRIGHT_CHANNEL = 'msedge'
 npx.cmd playwright test tests/site/moment-links.spec.ts
 Remove-Item Env:CONTENT_DIR
-Remove-Item Env:VAULT_LINK_ACCEPTANCE
+Remove-Item Env:CONTENT_LINK_ACCEPTANCE
 node scripts/content/sync.mjs
 ```
 

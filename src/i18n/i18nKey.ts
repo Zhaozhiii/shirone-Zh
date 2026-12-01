@@ -1,11 +1,4 @@
 enum I18nKey {
-	vaultSeries = "vaultSeries",
-	cmsMovie = "cmsMovie",
-	cmsBook = "cmsBook",
-	cmsPlanned = "cmsPlanned",
-	cmsInProgress = "cmsInProgress",
-	cmsCompleted = "cmsCompleted",
-	cmsRating = "cmsRating",
 	home = "home",
 	media = "media",
 	mediaDescription = "mediaDescription",

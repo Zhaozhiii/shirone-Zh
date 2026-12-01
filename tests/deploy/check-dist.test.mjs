@@ -15,6 +15,15 @@ test("accepts site assets and rejects instruction files and generated instructio
 		await writeFile(notes, "Private development notes");
 		await assert.rejects(checkDist(root), /must not be published/);
 		await rm(notes);
+		const album = join(root, "images/albums/protected");
+		await mkdir(album, { recursive: true });
+		const manifest = join(album, "info.json");
+		await writeFile(manifest, "{}");
+		await assert.rejects(
+			checkDist(root),
+			/album metadata must not be published/,
+		);
+		await rm(manifest);
 		await mkdir(join(root, "AGENTS"));
 		await assert.rejects(checkDist(root), /must not be published/);
 		await rmdir(join(root, "AGENTS"));

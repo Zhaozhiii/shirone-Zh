@@ -5,7 +5,6 @@
  * 顶部显示筛选头（面包屑）——索引页链接 › 当前筛选值，一键回溯到分类/标签索引页；
  * 无筛选时显示分组切换，可按年 / 按分类 / 按标签切换全量归档的分组。
  */
-
 import ArchiveList, {
 	type ArchiveGroup,
 	type ArchiveItem,
@@ -18,7 +17,6 @@ import Icon from "@iconify/svelte";
 import { formatCalendarDate } from "@utils/content-date";
 import { replaceFilterQuery } from "@utils/filter-url";
 import { getPostUrlBySlug, url } from "@utils/url-utils";
-import { categoryAncestors, categoryName, tagName } from "@utils/vault-content";
 import { onMount } from "svelte";
 
 interface Post {
@@ -29,7 +27,6 @@ interface Post {
 		tags: string[];
 		category: string | null;
 		published: Date;
-		displayDate?: string;
 	};
 }
 
@@ -87,14 +84,14 @@ const filterCrumb = $derived.by(() => {
 		return {
 			href: url("/categories/"),
 			label: i18n(I18nKey.categories),
-			value: categoryName(category),
+			value: category,
 		};
 	}
 	if (tag) {
 		return {
 			href: url("/tags/"),
 			label: i18n(I18nKey.tags),
-			value: `#${tagName(tag)}`,
+			value: `#${tag}`,
 		};
 	}
 	return null;
@@ -110,12 +107,7 @@ const groupOptions = [
 const filtered = $derived(
 	sortedPosts.filter((p) => {
 		if (uncategorized && p.data.category) return false;
-		if (
-			category &&
-			p.data.category !== category &&
-			!categoryAncestors(p.data.category ?? "").includes(category)
-		)
-			return false;
+		if (category && p.data.category !== category) return false;
 		if (tag && !p.data.tags.includes(tag)) return false;
 		return true;
 	}),
@@ -129,9 +121,9 @@ function toItem(post: Post): ArchiveItem {
 	return {
 		title: post.data.title,
 		href: post.url ?? getPostUrlBySlug(post.slug),
-		date: post.data.displayDate ?? formatDate(post.data.published),
-		category: post.data.category ? categoryName(post.data.category) : undefined,
-		tags: post.data.tags.map(tagName),
+		date: formatDate(post.data.published),
+		category: post.data.category ?? undefined,
+		tags: post.data.tags,
 	};
 }
 
@@ -150,12 +142,7 @@ const groups = $derived.by((): ArchiveGroup[] => {
 	};
 	if (groupBy === "category") {
 		for (const p of filtered) {
-			add(
-				p.data.category
-					? categoryName(p.data.category)
-					: i18n(I18nKey.uncategorized),
-				toItem(p),
-			);
+			add(p.data.category ?? i18n(I18nKey.uncategorized), toItem(p));
 		}
 	} else if (groupBy === "tag") {
 		for (const p of filtered) {
@@ -163,12 +150,7 @@ const groups = $derived.by((): ArchiveGroup[] => {
 		}
 	} else {
 		for (const p of filtered) {
-			add(
-				p.data.displayDate === ""
-					? i18n(I18nKey.uncategorized)
-					: formatCalendarDate(p.data.published).slice(0, 4),
-				toItem(p),
-			);
+			add(formatCalendarDate(p.data.published).slice(0, 4), toItem(p));
 		}
 	}
 	const list = [...buckets.entries()].map(([id, items]) => ({
@@ -192,7 +174,7 @@ const tagStats = $derived.by(() => {
 		for (const t of p.data.tags) counts.set(t, (counts.get(t) ?? 0) + 1);
 	}
 	return [...counts.entries()]
-		.map(([key, count]) => ({ key, name: tagName(key), count }))
+		.map(([name, count]) => ({ name, count }))
 		.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 });
 
@@ -268,11 +250,11 @@ $effect(() => {
 		<!-- 按标签视图：标签云 + Top 10 排行（Firefly /tags/ 同款布局，M3E token 实现） -->
 		{#if tagStats.length > 0}
 			<div class="archive-panel__tags-cloud">
-				{#each tagStats as t (t.key)}
+				{#each tagStats as t (t.name)}
 					<button
 						type="button"
 						class="archive-tags__pill"
-						onclick={() => selectTag(t.key)}
+						onclick={() => selectTag(t.name)}
 					>
 						<span class="archive-tags__pill-name">{t.name}</span>
 						<span class="archive-tags__pill-count">{t.count}</span>
@@ -283,12 +265,12 @@ $effect(() => {
 				<section class="archive-panel__tags-top">
 					<h2 class="archive-panel__tags-top-title">Top 10</h2>
 					<ol class="archive-tags__top-list">
-						{#each topTags as t, i (t.key)}
+						{#each topTags as t, i (t.name)}
 							<li>
 								<button
 									type="button"
 									class="archive-tags__row"
-									onclick={() => selectTag(t.key)}
+									onclick={() => selectTag(t.name)}
 								>
 									<span class="archive-tags__rank">{i + 1}</span>
 									<span class="archive-tags__row-main">

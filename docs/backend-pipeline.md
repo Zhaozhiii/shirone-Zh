@@ -2,21 +2,9 @@
 
 本站主要在构建期处理内容，线上由现有 Nginx 直接提供静态文件和 `/healthz`，没有博客专用的常驻 Node 服务。
 
-Vault 同步流程：扫描文件 → 归一化笔记并筛选公开内容 → 生成内存计划 → 编译有效配置 → 增量写入生成物。
+构建前由 Shirone 的 `scripts/content/sync.mjs` 把私有内容仓的 `content/`、`data/`、`assets/` 和 `public/` 增量同步到主题的标准路径。`config/` 下的 YAML 由 `scripts/content/config-overlay.mjs` 编译为站点配置。
 
-| 模块 | 职责 |
-| --- | --- |
-| `tools/vault/core.mjs` | 内容归一化、发布窗口、领域分组和输出计划；`compileVault` 保持现有调用方式 |
-| `tools/vault/files.mjs` | 文件清单、目录边界和按最终字节比较写入 |
-| `tools/vault/resources.mjs` | 附件路径索引、资源 URL、单次构建内哈希复用及按目标去重 |
-| `tools/vault/outputs.mjs` | 生成物格式化、增量写入和过期文件清理 |
-| `tools/vault/sync.mjs` | 编排配置与站点资源同步，内容变化时刷新 Astro 内容缓存 |
-
-单次编译共用文件清单，附件优先匹配笔记相对路径，再匹配完整路径，最后使用无歧义的路径后缀。附件内容哈希用于稳定公开 URL 和去重；没有额外的格式哈希清单。
-
-生成物先在内存中格式化，再与现有文件比较；相同内容保留修改时间。撤稿、删除和改名仍会清理原生成物及独占附件。原 Vault 始终作为只读输入。
-
-配置预检与正式写入使用同一份生成后的配置，包括 Vault 公告。配置类型失败时恢复上次的配置模块。站点资产在笔记和配置通过处理后同步。
+文章和动态使用 Astro 的内容集合。私人原稿放在内容仓的 `docs/archive/`，位于挂载范围之外。相册的 `info.json` 在构建阶段读取，生成静态站点后由 `scripts/deploy/finalize-dist.mjs` 从公开目录移除。
 
 `src/utils/content-utils.ts` 集中处理文章与动态的草稿策略，文章导航使用独立数据副本。分类与标签以索引查询名称和顺序；统计动态数量时不初始化 Markdown 渲染器。
 

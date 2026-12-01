@@ -13,7 +13,6 @@ import ArticleDiscovery from "@components/organisms/ArticleDiscovery.astro";
 import ArticleShare from "@components/organisms/ArticleShare.svelte";
 import CommentSection from "@components/organisms/comment/CommentSection.astro";
 import EncryptedContent from "@components/organisms/EncryptedContent.astro";
-import SeriesNavigation from "@components/organisms/SeriesNavigation.astro";
 import UmamiStats from "@components/organisms/UmamiStats.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
@@ -22,7 +21,7 @@ import { discoverArticles } from "@utils/article-discovery";
 import { resolveAsset } from "@utils/asset-utils";
 import { getPublishedInstant, getUpdatedInstant } from "@utils/content-date";
 import { getSortedPosts, type PostForList } from "@utils/content-utils";
-import { formatDateToYYYYMMDD, publicationDateLabel } from "@utils/date-utils";
+import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { getMarkdownStylesheetAssets } from "@utils/markdown-assets";
 import { getSourceMarkdownSyntaxSnapshot } from "@utils/markdown-source-syntaxes.mjs";
 import {
@@ -167,18 +166,12 @@ const jsonLd = {
 		name: profileConfig.name,
 		url: Astro.site,
 	},
-	datePublished:
-		entry.data.displayDate === ""
-			? undefined
-			: entry.data.publishedAt
-				? publishedInstant.toISOString()
-				: formatDateToYYYYMMDD(entry.data.published),
-	dateModified:
-		entry.data.displayDate === ""
-			? undefined
-			: entry.data.updatedAt
-				? updatedInstant.toISOString()
-				: formatDateToYYYYMMDD(effectiveUpdatedDate),
+	datePublished: entry.data.publishedAt
+		? publishedInstant.toISOString()
+		: formatDateToYYYYMMDD(entry.data.published),
+	dateModified: entry.data.updatedAt
+		? updatedInstant.toISOString()
+		: formatDateToYYYYMMDD(effectiveUpdatedDate),
 	inLanguage: entry.data.lang
 		? entry.data.lang.replace("_", "-")
 		: siteConfig.lang.replace("_", "-"),
@@ -190,7 +183,7 @@ const randomCoverOptions = entry.data.image
 	: resolveRandomCoverOptions(randomCoverConfig);
 ---
 
-<MainGridLayout banner={entry.data.image} title={entry.data.title} description={effectiveDescription} bannerDate={publicationDateLabel(entry.data)} lang={entry.data.lang} setOGTypeArticle={true} headings={effectiveHeadings} postCategory={entry.data.category || undefined} page="post" hasComments={postCommentEnabled}>
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={effectiveDescription} bannerDate={formatDateToYYYYMMDD(entry.data.published)} lang={entry.data.lang} setOGTypeArticle={true} headings={effectiveHeadings} postCategory={entry.data.category || undefined} page="post" hasComments={postCommentEnabled}>
     {hasMath && <link slot="head" rel="stylesheet" data-swup-optional="math" href={katexStylesheet} />}
     {hasMath && <link slot="head" rel="stylesheet" data-swup-optional="math" href={overlayScrollbarsStylesheet} />}
     {markdownStylesheetAssets.map(({ pack, css }) => <style is:inline slot="head" data-swup-optional={pack} set:html={css}></style>)}
@@ -254,7 +247,6 @@ const randomCoverOptions = entry.data.image
 					<PostMetadata
 						class="mb-5"
 						published={entry.data.published}
-                        displayDate={entry.data.displayDate}
 						updated={entry.data.updated}
 						tags={entry.data.tags}
 						category={entry.data.category}
@@ -313,7 +305,7 @@ const randomCoverOptions = entry.data.image
                 </Markdown>
             )}
 
-			{licenseConfig.enable && <License title={entry.data.title} slug={entry.id} pubDate={entry.data.published} displayDate={entry.data.displayDate} class="mb-6 rounded-xl license-container onload-animation"></License>}
+			{licenseConfig.enable && <License title={entry.data.title} slug={entry.id} pubDate={entry.data.published} class="mb-6 rounded-xl license-container onload-animation"></License>}
 
 			{shareOptions && (
 				<ArticleShare
@@ -322,7 +314,7 @@ const randomCoverOptions = entry.data.image
 					title={entry.data.title}
 					description={effectiveDescription}
 					author={profileConfig.name}
-					published={publicationDateLabel(entry.data)}
+					published={formatDateToYYYYMMDD(entry.data.published)}
 					siteTitle={siteConfig.title}
 					postPath={canonicalPostUrl}
 					coverSelector={entry.data.image ? "#post-cover img" : undefined}
@@ -351,7 +343,7 @@ const randomCoverOptions = entry.data.image
         class="onload-animation"
     />
 
-    {lastUpdatedNotice && entry.data.displayDate === undefined && (
+    {lastUpdatedNotice && (
         <LastUpdatedNotice
             date={updatedInstant}
             minimumAgeDays={lastUpdatedNotice.minimumAgeDays}
@@ -393,7 +385,6 @@ const randomCoverOptions = entry.data.image
         )}
     </div>
 
-<SeriesNavigation series={entry.data.series} current={entry.id} />
 </MainGridLayout>
 
 <style is:global lang="stylus">

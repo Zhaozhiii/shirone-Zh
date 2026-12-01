@@ -1,6 +1,6 @@
 # Shirone 上游 Markdown 恢复验收
 
-验收日期：2026-10-26（北京时间）。仅修改源码、测试和开发文档；原始 Vault 笔记和当前文章文件均未改动。生产发布通过现有 GitHub Actions 流程执行，最终部署状态以该次工作流及线上 `/healthz` 的源码版本为准。
+历史验收日期：2026-10-26（北京时间）。后续内容同步已迁回 Shirone 标准目录，本文保留当时的验证结果。仅修改源码、测试和开发文档；原始 Vault 笔记和当前文章文件均未改动。生产发布通过现有 GitHub Actions 流程执行，最终部署状态以该次工作流及线上 `/healthz` 的源码版本为准。
 
 ## 基准与范围
 
@@ -32,7 +32,7 @@
 | 清单 | atoms、Markdown 和 skills 清单校验通过 |
 | 生产构建 | 隔离目录完整运行 `pnpm build` 通过，包含内容同步、字体、Astro、Pagefind 和 dist 检查 |
 | 产物图片 | 34 个 HTML 页面、53 处本地图片引用，缺失图片 0 |
-| 发布隐私 | `tools/vault/verify-dist.mjs` 通过 |
+| 发布隐私 | 当时的私有内容扫描通过 |
 | 原始文件 | 对 Vault Markdown 和当前 `src/content` Markdown 分别逐一比对 SHA-256，均未改变 |
 
 ## 验收环境与边界

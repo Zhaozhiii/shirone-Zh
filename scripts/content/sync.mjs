@@ -29,7 +29,6 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { CONFIG_DIRECTORY } from "./config-domains.mjs";
 import { syncUserConfig } from "./config-overlay.mjs";
-import { syncVault } from "../../tools/vault/sync.mjs";
 import {
 	canonicalGitUrl,
 	LOCK_FILE,
@@ -61,15 +60,11 @@ const NON_CONTENT_DIRECTORIES = new Set([
 	"node_modules",
 	"scripts",
 	"templates",
-	"cms",
-	".obsidian",
-	"管理面板",
 ]);
 
 const args = new Set(process.argv.slice(2));
 const options = {
 	dryRun: args.has("--dry-run"),
-	production: args.has("--production"),
 	watchMode: args.has("--watch"),
 	prune: !args.has("--no-prune"),
 	quiet: args.has("--quiet"),
@@ -77,15 +72,9 @@ const options = {
 };
 const unknownArgs = [...args].filter(
 	(argument) =>
-		![
-			"--dry-run",
-			"--production",
-			"--watch",
-			"--no-prune",
-			"--quiet",
-			"--help",
-			"-h",
-		].includes(argument),
+		!["--dry-run", "--watch", "--no-prune", "--quiet", "--help", "-h"].includes(
+			argument,
+		),
 );
 
 if (options.help) {
@@ -219,9 +208,7 @@ function assertReusableWorkingCopy(source, workingCopy, commit, origin) {
 				"Please restore the working copy first, or remove this variable and pull again.",
 		);
 	}
-	log(
-		`Reusing local content working copy ${WORKING_COPY_DIR} @ ${commit.slice(0, 8)}`,
-	);
+	log(`Reusing local content working copy ${WORKING_COPY_DIR} @ ${commit.slice(0, 8)}`);
 	return { directory: workingCopy, commit };
 }
 
@@ -278,9 +265,7 @@ function ensureWorkingCopy(source) {
 			redact: source.url,
 		});
 		origin = source.url;
-		log(
-			`Updated origin in ${WORKING_COPY_DIR}/ to match current content source`,
-		);
+		log(`Updated origin in ${WORKING_COPY_DIR}/ to match current content source`);
 	}
 
 	if (!allowFetch) {
@@ -350,7 +335,11 @@ function syncMount(sourceRoot, sourceDir, targetDir, resolved) {
 	const sourceFiles = collectFiles(sourceAbsolute);
 	const sourceFileSet = new Set(sourceFiles);
 	// 只有内容仓真正拥有的顶层段才参与裁剪，主题自有目录因此天然免疫。
-	const ownedSegments = new Set(sourceFiles.map(topSegment));
+	// 根级文件没有顶层段；若把空串当成拥有段，内容仓里一个 `public/CNAME`
+	// 就会让 `public/` 下所有根级用户文件都变得可裁剪。
+	const ownedSegments = new Set(
+		sourceFiles.map(topSegment).filter((segment) => segment !== ""),
+	);
 
 	let copied = 0;
 	for (const relativePath of sourceFiles) {
@@ -444,12 +433,6 @@ function runSync() {
 
 	const previousConfigFiles = readPreviousConfigFiles();
 	const { directory: sourceRoot, commit } = resolveSourceRoot(resolved);
-	const manifest = existsSync(join(ROOT, "shirone.content.json")) ? JSON.parse(readFileSync(join(ROOT,"shirone.content.json"),"utf8")) : {};
-	if (manifest.format === "obsidian-vault" || process.env.CONTENT_FORMAT === "obsidian-vault") {
-		const lock = syncVault({ root:ROOT, sourceRoot, commit, dryRun:options.dryRun });
-		log("Published Markdown whitelist compiled; original Vault unchanged.");
-		return lock;
-	}
 	warnUnmountedDirectories(sourceRoot, resolved.mounts);
 
 	const mountStats = {};
@@ -520,9 +503,7 @@ function runSync() {
 			`${commit ? `, content commit ${commit.slice(0, 8)}` : ""}`,
 	);
 	if (skipped.length > 0) {
-		log(
-			`Content repository did not provide the following directories, corresponding code repository paths kept unchanged: ${skipped.join(", ")}`,
-		);
+		log(`Content repository did not provide the following directories, corresponding code repository paths kept unchanged: ${skipped.join(", ")}`);
 	}
 	return lock;
 }
@@ -531,19 +512,13 @@ function runWatch() {
 	const resolved = resolveContentSource(ROOT);
 	if (resolved.mode === "local") return;
 	if (resolved.source.type !== "path") {
-		throw new Error(
-			`--watch only supports local content directories with source.type = "path".`,
-		);
+		throw new Error(`--watch only supports local content directories with source.type = "path".`);
 	}
 	const sourceRoot = resolve(ROOT, resolved.source.path);
 	log(`Watching ${sourceRoot}, press Ctrl+C to stop`);
 
 	let timer = null;
-	watch(sourceRoot, { recursive: true }, (_event, filename) => {
-		// Obsidian workspace changes and preview logs are not content changes.
-		// In particular, logging a sync must not schedule another sync.
-		if (filename && String(filename).replaceAll("\\","/").split("/").some(p => p.startsWith(".")))
-			return;
+	watch(sourceRoot, { recursive: true }, () => {
 		if (timer) clearTimeout(timer);
 		timer = setTimeout(() => {
 			try {

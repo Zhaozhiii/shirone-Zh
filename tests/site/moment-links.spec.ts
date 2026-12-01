@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("moment link regression (synthetic Vault)", () => {
+test.describe("moment link regression (synthetic content)", () => {
 	test.skip(
-		!process.env.VAULT_LINK_ACCEPTANCE,
-		"Requires tests/fixtures/moment-links-vault.mjs",
+		!process.env.CONTENT_LINK_ACCEPTANCE,
+		"Requires tests/fixtures/moment-links.mjs",
 	);
 	test.beforeEach(async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });
@@ -38,7 +38,7 @@ test.describe("moment link regression (synthetic Vault)", () => {
 		});
 	}
 
-	test("extensionless article links navigate through Swup and browser back", async ({
+	test("standard Markdown article links navigate through Swup and browser back", async ({
 		page,
 	}) => {
 		await page.goto("/moments/");
