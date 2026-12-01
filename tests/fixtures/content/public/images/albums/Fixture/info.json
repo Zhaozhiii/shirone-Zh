@@ -1,0 +1,6 @@
+{
+  "title": "Public CI album",
+  "mode": "external",
+  "cover": "/logo/icon.webp",
+  "photos": [{ "src": "/logo/icon.webp", "alt": "Shirone logo" }]
+}
